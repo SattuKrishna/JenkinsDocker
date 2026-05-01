@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>Netflix Clone</title>
+  <style>
+    body {
+      margin: 0;
+      background: #111;
+      font-family: Arial;
+      color: white;
+    }
+
+    header {
+      position: fixed;
+      width: 100%;
+      padding: 20px;
+      background: linear-gradient(to bottom, black, transparent);
+      z-index: 10;
+    }
+
+    header h1 {
+      color: red;
+      margin: 0;
+    }
+
+    .banner {
+      height: 60vh;
+      background-size: cover;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+      padding: 40px;
+    }
+
+    .row {
+      margin-top: 20px;
+      padding-left: 20px;
+    }
+
+    .row-posters {
+      display: flex;
+      overflow-x: scroll;
+    }
+
+    .poster {
+      max-height: 150px;
+      margin-right: 10px;
+      cursor: pointer;
+      transition: transform 0.3s;
+    }
+
+    .poster:hover {
+      transform: scale(1.1);
+    }
+
+    .modal {
+      position: fixed;
+      width: 100%;
+      height: 100%;
+      background: rgba(0,0,0,0.9);
+      display: none;
+      justify-content: center;
+      align-items: center;
+    }
+
+    .modal iframe {
+      width: 80%;
+      height: 60%;
+    }
+
+    .active {
+      display: flex;
+    }
+  </style>
+</head>
+
+<body>
+
+<header>
+  <h1>NETFLIX</h1>
+</header>
+
+<div id="banner" class="banner"></div>
+
+<div class="row">
+  <h2>Trending</h2>
+  <div id="trending" class="row-posters"></div>
+</div>
+
+<div class="row">
+  <h2>Top Rated</h2>
+  <div id="topRated" class="row-posters"></div>
+</div>
+
+<div id="modal" class="modal">
+  <iframe id="player" src="" frameborder="0" allowfullscreen></iframe>
+</div>
+
+<script>
+const API_KEY = "YOUR_API_KEY";
+const BASE_URL = "https://api.themoviedb.org/3";
+const IMG_URL = "https://image.tmdb.org/t/p/original";
+
+const banner = document.getElementById("banner");
+const modal = document.getElementById("modal");
+const player = document.getElementById("player");
+
+async function fetchMovies(url, containerId) {
+  const res = await fetch(url);
+  const data = await res.json();
+
+  const container = document.getElementById(containerId);
+
+  data.results.forEach(movie => {
+    const img = document.createElement("img");
+    img.src = IMG_URL + movie.poster_path;
+    img.classList.add("poster");
+
+    img.onclick = () => playTrailer(movie.id);
+
+    container.appendChild(img);
+  });
+
+  // Set banner with first movie
+  if(containerId === "trending") {
+    const movie = data.results[0];
+    banner.style.backgroundImage =
+      `url(${IMG_URL + movie.backdrop_path})`;
+    banner.innerHTML = `<h1>${movie.title}</h1>`;
+  }
+}
+
+async function playTrailer(movieId) {
+  const res = await fetch(
+    `${BASE_URL}/movie/${movieId}/videos?api_key=${API_KEY}`
+  );
+  const data = await res.json();
+
+  const trailer = data.results.find(v => v.type === "Trailer");
+
+  if(trailer) {
+    player.src = `https://www.youtube.com/embed/${trailer.key}?autoplay=1`;
+    modal.classList.add("active");
+  } else {
+    alert("Trailer not available");
+  }
+}
+
+modal.onclick = () => {
+  modal.classList.remove("active");
+  player.src = "";
+};
+
+// Load data
+fetchMovies(`${BASE_URL}/trending/movie/week?api_key=${API_KEY}`, "trending");
+fetchMovies(`${BASE_URL}/movie/top_rated?api_key=${API_KEY}`, "topRated");
+
+</script>
+
+</body>
+</html>
